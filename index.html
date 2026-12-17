@@ -8665,9 +8665,112 @@ const x=+$('up').value,y=+$('down').value;return {x,y,label:'数字 · '+x+'、'
 
 function openBox(name,html=''){$('title').textContent=name;$('form').innerHTML=html;$('out').replaceChildren();if(!$('box').open)$('box').showModal();$('box').scrollTop=0}
 function save(){try{localStorage.moonLog=JSON.stringify(log)}catch{alert('浏览器未允许保存，本次记录仅在当前页面保留')}}
-function result(head,body,keep=true,why=null){let msg=head+'\n'+body;$('out').innerHTML='<article><b></b><p></p></article><button id="share" class="go">分享签文</button>';$('out').querySelector('b').textContent=head;$('out').querySelector('p').textContent=body;const whyMount=document.createElement('div');$('share').before(whyMount);appendExplanation(whyMount,why,true);$('share').onclick=async()=>{let text='☾ 月下签 · '+msg+'\n仅供娱乐'+(location.protocol==='https:'?'\n'+location.origin+location.pathname:'');try{if(navigator.share)await navigator.share({text});else{await navigator.clipboard.writeText(text);$('share').textContent='已复制，发给朋友吧'}}catch(e){if(e.name!=='AbortError')prompt('长按复制',text)}};if(keep&&log[0]?.msg!==msg){log.unshift(why?{day,msg,why}:{day,msg});log=log.slice(0,30);save()}$('out').scrollIntoView({block:'nearest'})}
+function result(head,body,keep=true,why=null,scroll=true){let msg=head+'\n'+body;$('out').innerHTML='<article><b></b><p></p></article><button id="share" class="go">分享签文</button>';$('out').querySelector('b').textContent=head;$('out').querySelector('p').textContent=body;const whyMount=document.createElement('div');$('share').before(whyMount);appendExplanation(whyMount,why,true);$('share').onclick=async()=>{let text='☾ 月下签 · '+msg+'\n仅供娱乐'+(location.protocol==='https:'?'\n'+location.origin+location.pathname:'');try{if(navigator.share)await navigator.share({text});else{await navigator.clipboard.writeText(text);$('share').textContent='已复制，发给朋友吧'}}catch(e){if(e.name!=='AbortError')prompt('长按复制',text)}};if(keep&&log[0]?.msg!==msg){log.unshift(why?{day,msg,why}:{day,msg});log=log.slice(0,30);save()}if(scroll)$('out').scrollIntoView({block:'nearest'})}
 function historyBox(){openBox('我的签簿','<p>最近 30 条 · 排盘信息不自动保存</p>');for(let item of log){let a=document.createElement('article');a.textContent=item.day+'\n'+item.msg;$('out').append(a);appendExplanation($('out'),item.why||fromHistory(item.msg))}$('form').innerHTML+=log.length?'<button onclick="if(confirm(\'清空本机签簿？\')){log=[];save();historyBox()}">清空签簿</button>':'还没有签文，先去抽一支吧。'}
-function daily(){let n=Math.floor(Math.abs(Math.sin(day+seed))*1000000);openBox('今日一签');let title=['云开见月','春水初生','风送花信','静待潮来','竹节新生','灯火可亲','轻舟过岸','星河入梦'][n%8];result(title,['把最难的事拆小，先解开第一个结。','适合试一次新方法，允许自己慢慢熟练。','主动问一句，或许能听见新的答案。','急着回复之前，先出去走十分钟。','回头看看上个月的自己，进步藏在细节里。','一顿好饭，一句问候，都是今天的好事。','放下一件可做可不做的事，给重要的事让路。','今晚早点休息，把灵感写在床边。'][n%8]+'\n\n幸运色 · '+colors[Math.floor(n/8)%6]+'\n幸运数字 · '+(n%9+1),true,explainDaily(title))}
+const verseDaily={
+'云开见月':'云薄时犹遮月色，先循清处见微光。','春水初生':'新水过阶声尚细，一篙先试浅深处。','风送花信':'东风不替花开口，且向枝头问有无。','静待潮来':'沙边不与潮争早，坐看波纹定去舟。','竹节新生':'竹节无声添寸青，经风方晓旧根深。','灯火可亲':'小窗灯起人归晚，一碗清汤暖此时。','轻舟过岸':'欲渡长河先减载，一舟只载要同行。','星河入梦':'长夜星沉灯未尽，一行短句待天明。'};
+for(const [name,line,meaning,read,act,avoid] of [
+['石上留痕','小雨何曾磨尽石，日来一滴见纹深。','重复的小动作也会积累，只是肉眼不容易当天看见。','期待进步时，先找能留下记录的练习，而不是只算坐了多久。','把一次练习保留前后两个版本。','不要每隔两天就换一个目标。'],
+['小径通幽','大道人声偏鼎沸，小径深处自有门。','常用路线卡住时，不妨找一个更安静或更短的入口。','把卡住的事分成「不知道」「做不到」「还没做」来判断。','选一件可以绕开等待、今天就能先做的事。','别把绕路变成完全不处理原问题。'],
+['隔岸闻钟','钟声隔岸犹能到，近处闲言未必真。','声音传得远，不代表消息可靠。','遇到转述，先弄明白谁看到的、什么时候发生、有没有原文。','核对一条重要消息的最初来源。','没核实前不替别人转发。'],
+['疏枝见晴','疏枝不羡繁花密，空一分处见天青。','留点空白，有时比塞满日程更有用。','今天留一个缓冲段，可用来处理意外，也可正常休息。','给下一件事前留出十五分钟。','别把每一次空档都用临时任务填满。'],
+['桥头试步','未渡长桥先试板，一步安稳再一步。','新的合作或选择适合先试小样，不必一次定终点。','试做时明确只验证什么，以及什么条件下停止。','把一个较大的承诺改成一次可撤回的小试。','别把「试一下」说成已经同意后续所有计划。'],
+['燕回旧檐','去岁旧檐留一点，今朝燕影又还来。','有用的旧经验值得重拾，不等于要照搬过去。','回看一次做得顺的例子，挑出适合当前情况的部分。','复制一段有效步骤，再根据今天的条件改一处。','过去有效不代表换人、换场景也一样。'],
+['霜叶转色','昨夜轻霜非尽损，三分旧绿换新红。','变化可能带来损失，也可能暴露新的用途。','列出实际变了什么、还保留什么，再谈下一步。','把一项变动写成前后对照。','别急着把变化全部解释为坏事或好事。'],
+['一窗雨歇','窗前昨雨声方歇，先开一扇纳新风。','不必等到状态完美，恢复一点就可以重新开始。','先做熟悉、短小的任务，把对自己的要求设低一点。','选一件十分钟内能结束的事清空。','不要用一次集中补偿欠下的所有进度。'],
+['松间听风','众木摇时松不语，且听风落在何方。','信息争论很多时，可以先听清各自在担心什么。','把不同意见按目标、证据、执行三类拆开。','问一句「你最担心发生什么？」','不必为了显得果断，立刻站队。'],
+['泉边照影','泉清未必知全影，俯看还须绕一程。','从自己的角度看得很清楚，也可能只是看见一面。','遇到分歧，把对方的版本复述一遍，再说你的判断。','找一条可能推翻自己想法的证据。','不要只问赞同你的人。'],
+['瓷窗透光','一窗微白照书角，不必开门等满庭。','当范围太大时，可以先选一个受光的角落。','先完成一个能给别人看或能自己验证的小成果。','只做第一张表、第一题或第一段草稿。','别在没有样品时就过早承诺最终效果。'],
+['渔灯未远','水面昏时渔灯在，沿灯不妨慢放舟。','迷茫时先找一个能重复的小坐标：时间、地点或步骤。','不是所有决定都要今天解决，先把最能确认的那一点做完。','给明天留一个明确起点。','信任可核对的反馈，不把碰巧当作保证。']
+]){verseDaily[name]=line;dailyMeanings[name]=[meaning,read,act,avoid]}
+const wishVerse={
+'顺水行舟':'舟旁风起不须催，先借顺流过一湾。','花开有时':'未到花时莫折枝，守得根深自有期。','细水长流':'山泉不响也行远，一日添来一小痕。','柳暗花明':'眼前柳密非无路，侧看村灯尚有门。','渐入佳境':'生路多行成旧路，步声渐稳莫催鞭。'};
+for(const [title,verse,meaning,read,act,avoid] of [
+['灯下磨针','灯下磨来千遍细，临用方惊寸铁明。','把功夫落到一处','与其铺开新任务，不如拿一项关键技能反复使用到顺手。','确定一个练习、一个计时和一个检验结果。','次数不等于质量，每轮找一个能改的点。'],
+['回声有答','隔谷轻呼山有应，听声须待片云开。','问得具体，答得清楚','把等待的消息变成一个有明确对象和时间的问题。','用两句话说明你需要对方确认什么、何时方便回。','不要把对方的沉默等同于同意。'],
+['留帆待风','满帆不是时时好，借一分风留一分。','给计划留余量','冲得快的时候更要考虑回撤条件，不把所有资源用在一处。','先留一点机动时间或预算，再安排剩下的。','不因为一次反馈好就马上加码。'],
+['双灯相照','各执灯来原不暗，相逢还要照同行。','看回应，不只看期待','适合把双方都做过的事情放到桌面上看，别用一方的努力替另一方作答。','提出一个不勉强、有明确退出空间的建议。','忽冷忽热时先看长期行为，不猜心。'],
+['碎玉成纹','细看碎玉非全损，排作新纹另有光。','把失误变成材料','出错的细节可以复用来做检查表。','写下一次失误在什么环节发生，下回加一个对应提示。','同样的错因不要只改答案。'],
+['纸鸢有线','纸鸢飞远凭长线，手里尚留收放绳。','可以试，但留得住','新方向有吸引力，也要知道什么时候继续、什么时候收手。','先定小范围试行和止损条件。','不可因一时有兴致就做难以撤回的决定。'],
+['井边分水','清泉可取先分罐，莫向同瓢舀两头。','资源要分得清','时间、精力和金钱是不同的资源；不要只算了一项就以为能承担。','给两件最重要的事各留独立的时间段。','别让长期目标长期拿剩下的时间。'],
+['归雁辨路','归雁识途非记树，循着水痕向旧湾。','顺着线索回找','不用回想每一步，从最后一处确知的节点开始。','把最后确认、下一处移动、可能经手三项列出来。','别被一个印象锁住，重新查一次最普通的位置。'],
+['山前问路','山前不晓岔行处，且问樵人哪径平。','借助可验证的经验','问经验时，重点听对方当时的条件，别只听最后的成功故事。','先说明你的条件，请对方讲一个失败例子。','别把别人适用的路径直接当作自己的答案。'],
+['雨前收书','骤雨未来先敛卷，阶前尚有半轮晴。','先处理可预见的风险','把可能导致返工的事情在现在查一遍，尤其是容易忘的截止日期和材料。','整理一份行动前两项检查。','预防不等于过度担心，查完就先做下一步。']
+]){wishVerse[title]=verse;wishMeanings[title]=[meaning,read,act,avoid]}
+const wishFocus=[
+[['选方向','比较两条路径的科目、投入和可核对的录取信息。先确认一个决定之前缺的数据。'],['复习卡住','把错因标成知识、题意、时间三类，先解决最多的一类。'],['考前状态','把证件、作息和答题顺序写成一张小清单，记录一件能稳定发挥的动作。']],
+[['听力','听一小段先抓转折和结论，再对照原文找漏掉的信号词。'],['阅读','先圈题干关键词，再回原文找对应句和同义改写。'],['写作翻译','选一个常见主题，写出提纲再限定时间完成，最后只改三处。']],
+[['长篇阅读','给每段写一个简短标签，再处理论点与例子的对应。'],['听力跟读','复听一小段，标记没跟上的意群，再做两遍跟读。'],['考前分配','拿一套已做真题，重新标出哪些题应先做、哪些该暂时跳过。']],
+[['基础拿分','选三道基础题，限时写完整过程，重点看步骤分。'],['薄弱科目','一次只补一个最常失分的知识点，用变式验证。'],['临场心态','先练一次卡题标记和回头检查，别用单题决定整场心情。']],
+[['新品试试','先看实际需求、成本和退货风险，再设小规模验证条件。'],['库存困扰','区分在途与可售，核对销量速度和补货时间，不凭签做采购。'],['谈合作','把交付、付款和变更条件写清，小步验证再扩大。']],
+[['刚认识','看对方是否也主动、守时和愿意回应，不把礼貌当承诺。'],['想联系旧人','先明确自己想聊什么，给对方不回的空间。'],['关系有分歧','说一件具体变化和感受，再问对方理解，别替对方下结论。']],
+[['做个选择','写下不做、做 A、做 B 三种真实后果，再挑可撤回的一步。'],['人际沟通','先把你希望发生的改变说清楚，不扩大到从前所有矛盾。'],['给自己留时间','划出一段不安排任务的时间，先从不需要他人配合的事开始。']]
+];
+const crystal={
+'白水晶':['清透','细链吊坠','透明不抢主色，适合领口旁的一点亮光。'],
+'粉水晶':['柔粉','小珠手链','柔粉给中性色一点暖意；保留素色袖口，比叠戴更清爽。'],
+'紫水晶':['紫调','小耳坠','低饱和紫和灰、藏青相衬，小耳坠不会让整体过重。'],
+'茶晶':['烟茶棕','圆珠手链','带灰的棕色容易和牛仔、燕麦或橄榄绿接起来。'],
+'黄水晶':['蜜黄色','单颗吊坠','像一处小暖光；衣服已有多个亮色时，选较小的单颗即可。'],
+'发晶':['发丝纹','单串手链','发丝是视觉重点，和无图案的袖口搭着看得更清楚。'],
+'黑曜石':['亮黑','小珠手链','黑色能衔接深色鞋包，袖口选单色更利落。'],
+'月光石':['乳白蓝光','细链吊坠','冷色闪光适合白、雾蓝和深蓝；戴在简单领线旁。'],
+'海蓝宝':['浅海蓝','小耳钉','浅蓝和奶白会显得干净，穿纯色上衣时更容易看见。'],
+'绿幽灵':['青绿色纹','单颗吊坠','有纹理的绿配奶白或浅灰，饰品本身就够有细节。'],
+'石榴石':['酒红','小耳钉','深酒红可以和黑、炭灰叠出层次，不必再用大面积红色。'],
+'虎眼石':['金棕光带','圆珠手链','金棕色接得上皮革棕或卡其，搭帆布也不会太正式。'],
+'蓝纹玛瑙':['蓝白纹','小耳坠','纹理本身已经有变化，配素面上衣和银色金属最轻。'],
+'青金石':['深蓝','单颗吊坠','深蓝在米白或浅灰上对比清楚，适合只留一件主饰。'],
+'红玛瑙':['暖红','单串手链','在黑白灰里留一个暖色点，衣服和包不用再加同样的红。'],
+'拉长石':['灰蓝闪光','窄戒或吊坠','灰底容易融入衣服，转动时的蓝绿光适合留给一件主饰。']
+};
+const looks=[
+[0,0,'奶油与海盐','奶白亚麻衬衫','雾蓝直筒裤','浅灰乐福鞋','雾蓝小包','海蓝宝','白水晶'],
+[0,0,'薄荷工位','浅灰短袖针织','灰绿九分裤','米白平底鞋','银色手表','绿幽灵','拉长石'],
+[0,0,'黑白留白','白色无袖西装上衣','黑色直筒裤','黑色平底鞋','帆布托特','黑曜石','紫水晶'],
+[0,1,'浅杏出门','杏色宽松 T 恤','水洗蓝牛仔短裤','灰白运动鞋','草编帽','黄水晶','茶晶'],
+[0,1,'海风条纹','蓝白细条纹 T 恤','白色直筒裤','蓝灰帆布鞋','白色帆布包','蓝纹玛瑙','青金石'],
+[0,1,'一抹番茄红','白色短袖衬衫','浅卡其短裤','棕色绑带凉鞋','米黄色斜挎包','红玛瑙','虎眼石'],
+[0,2,'薄荷拍照','灰绿方领上衣','乳白半裙','棕色平底凉鞋','米色腋下包','白水晶','绿幽灵'],
+[0,2,'莓果傍晚','莓红棉麻背心','炭灰直筒裙','黑色细带凉鞋','深棕小包','石榴石','茶晶'],
+[0,2,'雾粉晚风','浅粉短袖上衣','浅灰垂坠阔腿裤','银灰平底鞋','白色小包','粉水晶','月光石'],
+[0,3,'轻量出游','橄榄绿速干衬衫','深卡其工装短裤','灰色运动鞋','轻便双肩包','虎眼石','茶晶'],
+[0,3,'冰蓝日行','冰蓝防晒外套配白 T','深蓝直筒短裤','白色走路鞋','灰色遮阳帽','青金石','蓝纹玛瑙'],
+[0,3,'西瓜与云','淡珊瑚 T 恤','白色宽松短裤','米白帆布鞋','浅灰防晒帽','粉水晶','白水晶'],
+[1,0,'雾灰通勤','白衬衫配雾灰马甲','炭灰九分裤','黑色乐福鞋','深灰托特','拉长石','黑曜石'],
+[1,0,'燕麦星期一','燕麦色开衫','咖色直筒裤','深棕乐福鞋','奶油色包','茶晶','发晶'],
+[1,0,'墨蓝笔记','浅蓝衬衫配藏青薄西装','米白直筒裤','棕色系带鞋','灰蓝托特','青金石','海蓝宝'],
+[1,1,'牛仔周末','浅蓝牛仔衬衫','燕麦色阔腿裤','白色帆布鞋','浅棕皮带','虎眼石','黄水晶'],
+[1,1,'灰紫书店','丁香紫卫衣','深灰运动长裙','白色运动鞋','浅灰帆布袋','紫水晶','月光石'],
+[1,1,'橄榄与米色','橄榄绿针织开衫','米色直筒裤','灰绿帆布鞋','深棕腰包','绿幽灵','茶晶'],
+[1,2,'奶油约会','奶油色开衫','浅粉直筒裙','深咖芭蕾鞋','柔粉小包','粉水晶','白水晶'],
+[1,2,'深海晚餐','藏青方领针织','象牙白半裙','黑色玛丽珍鞋','午夜蓝小包','月光石','青金石'],
+[1,2,'莓红留声','莓红圆领针织','炭灰直筒裤','黑色尖头平底鞋','灰白手拿包','石榴石','红玛瑙'],
+[1,3,'城市徒步','浅卡其短风衣配灰 T','深卡其工装裤','米灰运动鞋','耐用帆布包','虎眼石','茶晶'],
+[1,3,'蓝绿湖边','雾蓝防风外套配白 T','灰绿直筒裤','灰色运动鞋','蓝灰鸭舌帽','蓝纹玛瑙','海蓝宝'],
+[1,3,'石灰便装','浅灰拉链外套','深灰运动长裤','黑白运动鞋','黄棕斜挎小包','黑曜石','拉长石'],
+[2,0,'冬日石灰','灰色高领配深灰大衣','米白长裤','黑色短靴','深灰围巾','紫水晶','拉长石'],
+[2,0,'栗子大衣','燕麦色针织配深棕大衣','黑色羊毛裤','棕色短靴','奶茶色包','发晶','茶晶'],
+[2,0,'藏青早班','白色高领配藏青大衣','炭灰长裤','黑色方头靴','灰蓝围巾','青金石','白水晶'],
+[2,1,'杏色冬日','奶白毛衣配杏色羽绒服','深蓝牛仔裤','棕色保暖靴','卡其帽','黄水晶','虎眼石'],
+[2,1,'冬日浆果','覆盆子红针织配灰羽绒服','黑色灯芯绒裤','黑色短靴','灰色毛线帽','红玛瑙','石榴石'],
+[2,1,'雾松软着陆','雾绿毛衣配象牙白棉服','炭灰牛仔裤','米灰保暖鞋','灰绿围巾','绿幽灵','茶晶'],
+[2,2,'雪后约会','白色针织配浅灰大衣','浅灰长裙配保暖打底','黑色短靴','淡蓝围巾','海蓝宝','月光石'],
+[2,2,'酒红冬夜','酒红针织配黑色大衣','黑色长裙配保暖打底','黑色皮靴','深棕手提包','石榴石','黑曜石'],
+[2,2,'奶茶暖灯','燕麦高领配浅驼大衣','烟茶棕羊毛裙配打底','深咖短靴','粉杏色小包','粉水晶','发晶'],
+[2,3,'雪线以下','灰蓝羽绒服配抓绒层','炭灰保暖长裤','灰色防滑保暖鞋','藏青毛线帽','拉长石','蓝纹玛瑙'],
+[2,3,'松林慢走','墨绿棉服配燕麦高领','黑色防风长裤','棕黑保暖靴','棕色针织帽','虎眼石','绿幽灵'],
+[2,3,'暖沙冬行','驼色羽绒服配奶白针织','深棕灯芯绒裤','黑色保暖靴','暖灰围巾','茶晶','黄水晶']
+];
+const lookWeathers=['偏热','凉爽','偏冷'],lookScenes=['上班上学','休闲周末','约会聚会','出游走路'];
+function lookToday(){let m=new Date().getMonth()+1;return [12,1,2].includes(m)?2:[6,7,8].includes(m)?0:1}
+function lookSelect(opts){return opts.map(([v,l])=>'<option value="'+v+'">'+l+'</option>').join('')}
+function wearBox(){openBox('水晶穿搭','<p>可先选手里的水晶，也可让月下签按场合推荐。天气请按当地体感选。</p><label for="lookWeather">天气</label><select id="lookWeather">'+lookSelect(lookWeathers.map((x,i)=>[i,x]))+'</select><label for="lookScene">场合</label><select id="lookScene">'+lookSelect(lookScenes.map((x,i)=>[i,x]))+'</select><label for="lookCrystal">水晶</label><select id="lookCrystal"><option value="">按穿搭推荐</option>'+lookSelect(Object.keys(crystal).map(x=>[x,x]))+'</select>');$('lookWeather').value=lookToday();for(let k of ['lookWeather','lookScene','lookCrystal'])$(k).onchange=wear;wear()}
+function wear(){const w=+$('lookWeather').value,s=+$('lookScene').value,c=$('lookCrystal').value,all=looks.filter(x=>x[0]===w&&x[1]===s),matched=c?all.filter(x=>x.slice(7).includes(c)):[],pool=matched.length?matched:all,i=Math.abs(Math.imul(day,33)^Math.imul(seed,11)^Math.imul((w+1)*7+s,127))%pool.length,a=pool[i],stone=c||a[7+((day+seed+s)%2)],v=crystal[stone];if(!v)return;
+const note=matched.length||!c?v[2]:'保留这套搭配的中性色，让'+stone+'成为唯一亮点。配饰和包尽量选单色。'+v[2];
+result('水晶穿搭 · '+a[2], '适宜佩戴 · '+stone+'（'+v[0]+'）\n推荐款式 · '+v[1]+'\n\n上装 · '+a[3]+'\n下装 · '+a[4]+'\n鞋子 · '+a[5]+'\n配饰 · '+a[6],false,qa(['为什么这样搭',note],['佩戴小提示',s===3?'长时间走路时选短链、小耳饰或贴手手链，避免长坠被背带勾住。':'饰品选一件当主角即可。日常以自己戴着舒服为准。'],['关于水晶','这里按颜色、纹理和场合搭配，不作运势、健康或功效承诺。']),false)}
+
+function daily(){const n=Math.floor(Math.abs(Math.sin(day+seed))*1000000),pool=Object.keys(dailyMeanings),saved=log.find(x=>x.day===day&&dailyMeanings[x.msg.split('\n',1)[0]]),title=saved?saved.msg.split('\n',1)[0]:pool[n%pool.length],set=looks[(n+day)%looks.length],stone=set[7+n%2];openBox('今日一签');result(title,verseDaily[title]+'\n\n'+dailyMeanings[title][0]+'\n\n水晶灵感 · '+stone+'（'+crystal[stone][0]+'）\n今日配色 · '+set[2],!saved,explainDaily(title))}
 const select='<select id="topic">'+topics.map((x,i)=>'<option value="'+i+'">'+x+'</option>').join('')+'</select>',go=(fn,t)=>'<button class="go" onclick="'+fn+'()">'+t+'</button>',idx=()=>+$('topic').value
 const cards='愚人/轻装尝试/先看清风险 魔术师/用好手边资源/少做口头承诺 女祭司/静下来观察/核实直觉 皇后/照顾自己的需要/别过度付出 皇帝/建立秩序/给变化留空间 教皇/向前辈请教/检验旧经验 恋人/坦诚表达/厘清分歧 战车/集中火力/及时减速 力量/温柔而坚定/允许自己休息 隐士/独立思考/主动求助 命运之轮/顺势调整/准备备用方案 正义/依据事实/留意偏见 倒吊人/换位思考/停止无效等待 死神/结束旧习惯/接纳变化 节制/调好节奏/减少多线任务 恶魔/识别诱惑/拿回主动权 高塔/检查基础/别忽略小问题 星星/相信积累/降低过高预期 月亮/留意情绪/区分想象与事实 太阳/分享喜悦/别急于证明自己 审判/复盘选择/停止自责 世界/完成收尾/检查遗漏'.split(' ')
 function tarot(){const i=idx(),pool=cards.slice(),slots=['现状','阻碍','建议'],context=['理解眼前已经发生了什么。','辨认哪里需要调整，而不是给自己贴标签。','把提示转成一个今天能尝试的动作。'];const drawn=slots.map((slot,j)=>{const [name,up,rev]=pool.splice(Math.floor(Math.random()*pool.length),1)[0].split('/'),r=Math.random()<.5;return {label:slot+' · '+name+(r?' 逆位':' 正位'),short:r?rev:up,long:tarotLong[name][r?1:0]+context[j]}});result(topics[i]+' · 三张牌',drawn.map(d=>d.label+'\n'+d.short).join('\n\n')+'\n\n今天试试 · '+pick(tips[i]),true,[...drawn.map(d=>[d.label,d.long]),['放到'+topics[i]+'里',topicMeans[i]],['怎么使用','塔罗是整理想法的小游戏，不预测具体结果。现实判断仍以证据、实际沟通和行动为准。']])}
@@ -8675,9 +8778,10 @@ function birth(){if(!$('dob').value||!$('dob').checkValidity()||!$('tm').value)r
 function plum(){const basis=readPlumBasis();if(!basis||![basis.x,basis.y].every(n=>Number.isInteger(n)&&n>0&&n<=999))return alert('请补齐当前起卦依据：数字或数量填 1–999，日期和时间需完整有效');const {x,y}=basis;let u=(x-1)%8,l=(y-1)%8,z=basis.z??x+y,k=(z-1)%6,n='乾兑离震巽坎艮坤',bits=[7,3,5,1,6,2,4,0],v=(bits[u]<<3)|bits[l],w=v^(1<<k),names='乾 履 同人 无妄 姤 讼 遁 否 夬 兑 革 随 大过 困 咸 萃 大有 睽 离 噬嗑 鼎 未济 旅 晋 大壮 归妹 丰 震 恒 解 小过 豫 小畜 中孚 家人 益 巽 涣 渐 观 需 节 既济 屯 井 坎 蹇 比 大畜 损 贲 颐 蛊 蒙 艮 剥 泰 临 明夷 复 升 师 谦 坤'.split(' '),name=b=>names[bits.indexOf(b>>3)*8+bits.indexOf(b&7)];result(name(v)+' 之 '+name(w),'起卦依据 · '+basis.label+'\n上'+n[u]+'下'+n[l]+' · 第'+(k+1)+'爻动（自下而上）\n'+[5,4,3,2,1,0].map(i=>((v>>i)&1?'━━━━━':'━━　━━')+(i===k?'  ◇':'')).join('\n')+'\n\n'+['主动迈出一步','用沟通化解误会','把模糊的条件写清楚','变化中先稳住节奏','循序渐进','不确定时多做验证','停下来重新观察','先听再回应'][u]+'。'+(tips[idx()]?' '+pick(tips[idx()])+'。':''),!basis.private,qa(['起卦依据与计算',basis.rule+' '+x+' 除以 8 取上'+n[u]+'，'+y+' 除以 8 取下'+n[l]+'；'+z+' 除以 6 取第'+(k+1)+'爻动。余数为零时取 8 或 6，爻从下往上数。'],['怎么看本卦与变卦','「'+name(v)+'」可以当作观察现状的角度，「'+name(w)+'」是变化后可考虑的方向；不是对事情结果的预告。'],['上下卦的提示','上卦'+n[u]+'偏向「'+trigramMean[u]+'」，下卦'+n[l]+'偏向「'+trigramMean[l]+'」。此页把两者分别用来观察外在条件和自己的做法。'],['第'+(k+1)+'爻动',lineMean[k]+'。'],...plumTopic(u,l,k)))}
 function plan(){let t=idx(),diff=Math.round((Date.parse($('exam').value)-Date.UTC(now.getFullYear(),now.getMonth(),now.getDate()))/86400000);$('out').innerHTML='<b>'+topics[t]+(t<4&&Number.isFinite(diff)?diff<0?' · 日期已过':diff?' · 还有 '+diff+' 天':' · 就是今天':'')+'</b><article>'+tips[t].map((x,i)=>'<label><input type="checkbox" id="ck'+i+'"> '+x+'</label>').join('')+'</article><small>每日重置 · '+(t<4?'考试安排以准考证和官方通知为准。':'给自己一个小目标。')+'</small>';try{localStorage['exam'+t]=$('exam').value;tips[t].forEach((_,i)=>{let c=$('ck'+i),key='tick'+t+i;c.checked=localStorage[key]==day;c.onchange=()=>localStorage[key]=c.checked?day:0})}catch{}}
 function change(){$('examLabel').hidden=idx()>3;try{$('exam').value=localStorage['exam'+idx()]||''}catch{}plan()}
-function ask(i){openBox('心愿签',select+go('wish','抽一支心愿签'));$('topic').value=i}
-function wish(){const i=idx(),name=pick(Object.keys(wishMeanings));result(topics[i]+' · '+name,pick(tips[i])+'。\n\n今日穿搭 · '+pick(colors),true,explainWish(i,name))}
-let actions=[['✦','考研运势','复习 · 冲刺 · 复试',()=>studyBox(0)],['✎','学业签','日常 · 作业 · 考试',()=>studyBox(1)],['✎','考试锦囊','考研 · 四六级 · 高考',()=>{openBox('倒计时与每日清单',select+'<div id="examLabel">考试日期<input id="exam" type="date"></div>');$('topic').onchange=change;$('exam').onchange=plan;change()}],['♡','桃花签','缘分与相处灵感',()=>ask(5)],['✧','塔罗占卜','大阿卡纳 · 三牌阵',()=>openBox('塔罗占卜','<p>默念一个问题，选好主题再翻牌。</p>'+select+go('tarot','翻开三张牌'))],['☯','四柱八字','太阳星座 · 五行排盘',()=>openBox('四柱与星座','<p>公历出生日期</p><input id="dob" type="date" min="1901-01-01" max="2099-12-31">北京时间<input id="tm" type="time" value="12:00"><small>按北京时间、零点换日，不校正真太阳时。时间不详时，时柱仅作示例。</small>'+go('birth','查看排盘'))],['☰','梅花易数','数字 · 日期 · 穿着 · 生辰',plumBox],['◎','生意财运','经营灵感 · 幸运色',()=>ask(4)],['♧','穿搭灵感','换一组配色',()=>{openBox('穿搭灵感',go('wear','换一套'));wear()}],['☆','心愿签','为今天找点灵感',()=>ask(6)]]
-function wear(){result('今日配色',pick(colors)+'\n'+pick(['配一双走路舒服的鞋。','用纯色小包收尾。','选一件喜欢的配饰点亮全身。']))}
+function ask(i){openBox('心愿签',select+'<label for="wishFocus">想具体问什么？</label><select id="wishFocus"></select>'+go('wish','抽一支心愿签'));$('topic').value=i;$('topic').onchange=resetWish;resetWish()}
+function resetWish(){const rows=wishFocus[idx()];$('wishFocus').innerHTML=rows.map(([name],i)=>'<option value="'+i+'">'+name+'</option>').join('');$('out').replaceChildren()}
+function wish(){const i=idx(),j=+$('wishFocus').value,f=wishFocus[i][j],pool=Object.keys(wishMeanings);const recent=log.slice(0,4).map(x=>x.msg.split('\n',1)[0].split(' · ')[1]);const available=pool.filter(n=>!recent.includes(n)),name=pick(available.length?available:pool),why=explainWish(i,name);why[1]=[topics[i]+' · '+f[0],f[1]];result(topics[i]+' · '+name,wishVerse[name]+'\n\n所问 · '+f[0]+'\n'+wishMeanings[name][1],true,why)}
+let actions=[['◇','水晶穿搭','先选水晶，或按场合搭配',wearBox],['✦','考研运势','复习 · 冲刺 · 复试',()=>studyBox(0)],['✎','学业签','日常 · 作业 · 考试',()=>studyBox(1)],['✎','考试锦囊','考研 · 四六级 · 高考',()=>{openBox('倒计时与每日清单',select+'<div id="examLabel">考试日期<input id="exam" type="date"></div>');$('topic').onchange=change;$('exam').onchange=plan;change()}],['♡','桃花签','缘分与相处灵感',()=>ask(5)],['✧','塔罗占卜','大阿卡纳 · 三牌阵',()=>openBox('塔罗占卜','<p>默念一个问题，选好主题再翻牌。</p>'+select+go('tarot','翻开三张牌'))],['☯','四柱八字','太阳星座 · 五行排盘',()=>openBox('四柱与星座','<p>公历出生日期</p><input id="dob" type="date" min="1901-01-01" max="2099-12-31">北京时间<input id="tm" type="time" value="12:00"><small>按北京时间、零点换日，不校正真太阳时。时间不详时，时柱仅作示例。</small>'+go('birth','查看排盘'))],['☰','梅花易数','数字 · 日期 · 穿着 · 生辰',plumBox],['◎','生意财运','经营灵感 · 幸运色',()=>ask(4)],['☆','心愿签','为今天找点灵感',()=>ask(6)]]
+
 for(let [ico,name,sub,fn] of actions){let b=document.createElement('button');b.innerHTML='<i>'+ico+'</i>'+name+'<small>'+sub+'</small>';b.onclick=fn;$('menu').append(b)}
 </script></html>
